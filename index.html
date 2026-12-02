@@ -34,7 +34,7 @@
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"></noscript>
 
     <!-- Styles -->
-    <link rel="stylesheet" href="styles.css?v=6">
+    <link rel="stylesheet" href="styles.css?v=7">
 
     <!-- Libraries (self-hosted — avoids CDN blocking by Brave/ad blockers) -->
     <script src="gsap.min.js?v=1" defer></script>
@@ -140,13 +140,6 @@
                 </div>
                 <div class="b-content" id="b-content"></div>
             </div>
-        </div>
-        <!-- Photo lightbox — shared across all gallery projects -->
-        <div class="bc-photo-lb" id="bc-photo-lb">
-            <button class="bc-photo-lb-close" onclick="_closePhotoLb()">✕</button>
-            <button class="bc-photo-lb-prev" onclick="_photoLbNav(-1)">&#8592;</button>
-            <img class="bc-photo-lb-img" id="bc-photo-lb-img" src="" alt="">
-            <button class="bc-photo-lb-next" onclick="_photoLbNav(1)">&#8594;</button>
         </div>
     </div>
 </div>
@@ -403,7 +396,7 @@
 </div>
 
 <!-- Script (deferred — runs after DOM and all deferred libraries above) -->
-<script src="script.js?v=10" defer></script>
+<script src="script.js?v=11" defer></script>
 
 </body>
 </html>
