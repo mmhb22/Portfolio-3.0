@@ -153,19 +153,6 @@ button.b-dot {
     opacity: 0; pointer-events: none;
     top: 50%; left: 50%;
 }
-.panel {
-    background: var(--surface);
-    border-radius: 22px; padding: 44px;
-    box-shadow: 0 32px 100px rgba(0,0,0,.45), 0 0 0 1px rgba(244,239,230,.08);
-    position: relative;
-    max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
-    color: var(--bg);
-}
-.panel { scrollbar-width: thin; scrollbar-color: rgba(244,239,230,.18) transparent; }
-.panel::-webkit-scrollbar       { width: 4px; }
-.panel::-webkit-scrollbar-track { background: transparent; }
-.panel::-webkit-scrollbar-thumb { background: rgba(244,239,230,.18); border-radius: 2px; }
-
 .close-btn {
     position: absolute; top: 18px; right: 18px;
     width: 30px; height: 30px; border-radius: 50%;
@@ -569,7 +556,7 @@ button.b-dot {
 .browser-body-embed .calendly-embed,
 .browser-body-embed iframe { flex: 1; min-height: 0; width: 100%; display: block; }
 
-.spotify-embed  { border-radius: 10px; }
+.spotify-embed  { border: 0; border-radius: 10px; }
 .calendly-embed { min-width: 280px; display: flex; flex-direction: column; }
 
 /* ── About ───────────────────────────────────────────────── */
@@ -881,9 +868,6 @@ button.b-dot {
         border-radius: 0;
         height: 100vh; height: 100dvh;
     }
-
-    /* Headphones / Spotify: give the panel room */
-    .panel { max-height: 100vh; max-height: 100dvh; border-radius: 0; padding: 72px 24px 32px; }
 
     /* Scroll cue: smaller on mobile */
     .hero-foot { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }

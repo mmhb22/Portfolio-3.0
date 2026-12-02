@@ -349,7 +349,7 @@ document.addEventListener('keydown', e => {
 });
 
 function _blockScroll(e) {
-    const scrollable = e.target.closest('.b-main, .panel, .b-sidebar, .peg-content');
+    const scrollable = e.target.closest('.b-main, .b-sidebar, .peg-content');
     if (!scrollable) e.preventDefault();
 }
 
