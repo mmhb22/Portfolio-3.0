@@ -937,4 +937,54 @@ button.b-dot {
 
     /* Teal everywhere on mobile — no cream/white showing through overscroll or gaps */
     html, body { background: var(--workspace-bg); }
+
+    /* ── Photo gallery: give the photo the screen ── */
+    /* Compact header (was ~370px tall, leaving the photo ~220px) */
+    .bc-gallery-header { padding: 12px 16px 6px; }
+    .bc-gallery-header .bc-tag {
+        padding-left: 48px;            /* clear the floating sidebar toggle */
+        min-height: 36px; display: flex; align-items: center;
+        margin-bottom: 4px; font-size: 10px; letter-spacing: .16em;
+    }
+    .bc-gallery-header .bc-title { font-size: 28px; margin-bottom: 2px !important; }
+    .bc-gallery-header .bc-subtitle {
+        font-size: 13px; line-height: 1.45; margin-bottom: 10px !important;
+    }
+    /* Meta info: one swipeable row instead of a tall grid */
+    .bc-gallery-header .bc-meta-grid {
+        display: flex; gap: 1px; overflow-x: auto;
+        margin: 0 -16px 0 0; border-radius: 10px 0 0 10px;
+        scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .bc-gallery-header .bc-meta-grid::-webkit-scrollbar { display: none; }
+    .bc-gallery-header .bc-meta-item {
+        flex: 0 0 auto; min-width: 112px; max-width: 220px;
+        padding: 8px 12px;
+    }
+    .bc-gallery-header .bc-meta-label { font-size: 9.5px; margin-bottom: 2px; }
+    .bc-gallery-header .bc-meta-label[style] { margin-top: 6px !important; }
+    .bc-gallery-header .bc-meta-value { font-size: 12px; line-height: 1.4; }
+
+    /* Photo edge-to-edge; leave room at the bottom for the counter */
+    .bc-gallery-photo { padding: 6px 0 26px; touch-action: pan-y; }
+    .bc-gallery-photo img { border-radius: 0; }
+    .bc-gallery-counter { bottom: 6px; }
+    .bc-gallery-arrow {
+        width: 34px; height: 34px; font-size: 14px;
+        background: rgba(20,18,16,.55);
+    }
+    .bc-gallery-arrow-l { left: 6px; }
+    .bc-gallery-arrow-r { right: 6px; }
+
+    /* Slimmer filmstrip */
+    .bc-gallery-strip {
+        height: 62px; padding: 6px 10px;
+        padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+        height: calc(62px + env(safe-area-inset-bottom, 0px));
+    }
+    .bc-thumb { width: 48px; height: 48px; border-radius: 4px; }
+
+    /* Lightbox: use the full screen */
+    .bc-photo-lb-img { max-width: 100%; max-height: 80%; border-radius: 0; }
+    .bc-photo-lb-prev, .bc-photo-lb-next { top: auto; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: none; }
 }
