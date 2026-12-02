@@ -136,8 +136,14 @@ const _decoded = src => { const img = new Image(); img.src = src; return img.dec
 Promise.all(['images/hero/coffee-bg.webp', 'images/hero/coffee-mug.webp'].map(_decoded)).then(() => {
     _heroRender(0);
 
-    // The desk scene isn't visible until ~30% scroll — fetch it after the first frame
-    deskImg.setAttribute('href', deskImg.dataset.href);
+    // The desk scene isn't visible until ~30% scroll, so keep its 450 KB off the
+    // critical path: fetch it on the first scroll, or a few seconds after load.
+    const _loadDesk = () => {
+        if (!deskImg.hasAttribute('href')) deskImg.setAttribute('href', deskImg.dataset.href);
+    };
+    addEventListener('scroll', _loadDesk, { once: true, passive: true });
+    if (document.readyState === 'complete') setTimeout(_loadDesk, 3000);
+    else addEventListener('load', () => setTimeout(_loadDesk, 3000), { once: true });
 
     let _heroFootKilled = false;
 
