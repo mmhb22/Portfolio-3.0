@@ -21,8 +21,6 @@ function _veilDone() {
         veil.style.opacity = '0';
         veil.addEventListener('transitionend', () => veil.remove(), { once: true });
     }
-    // Warm up the Calendly iframe shortly after the page is ready
-    setTimeout(_loadCalendly, 1000);
 }
 
 // ── Tooltip ───────────────────────────────────────────────────────────────────
@@ -246,6 +244,8 @@ function _loadWorkspaceSVG() {
                 el.classList.add('ws-click');
                 el.addEventListener('click',      ()  => openOverlay(overlay));
                 el.addEventListener('mouseenter', ()  => showTip(label));
+                // Hovering the calendar warms up Calendly before the click
+                if (overlay === 'ov-calendar') el.addEventListener('mouseenter', _loadCalendly, { once: true });
                 el.addEventListener('mouseleave', hideTip);
             });
 
@@ -311,6 +311,13 @@ function openOverlay(id) {
     activeId = id;
     sessionStorage.setItem('overlayId', id);
 
+    // Heavy embeds/images load only when their overlay is actually opened
+    if (id === 'ov-headphones') {
+        const iframe = el.querySelector('iframe[data-src]');
+        if (iframe && !iframe.getAttribute('src')) iframe.src = iframe.dataset.src;
+    }
+    if (id === 'ov-computer') _loadCardImages();
+
     // Kill every tween on both elements before starting new ones
     gsap.killTweensOf(el);
     gsap.killTweensOf(backdrop);
@@ -358,7 +365,7 @@ function _dismiss(instant = false) {
     // Stop Spotify playback when headphones modal closes
     if (id === 'ov-headphones') {
         const iframe = el.querySelector('iframe');
-        if (iframe) { iframe.src = iframe.src; }
+        if (iframe?.getAttribute('src')) iframe.src = iframe.src;
     }
 
     // Archive cards have pointer-events:all in CSS — clear them immediately so
@@ -676,10 +683,20 @@ function _renderBrowserContent() {
     `;
 }
 
+// Card banners are attached via data-bg and only swapped in once the computer
+// overlay is open — otherwise they download on page load inside a hidden overlay.
 function _cardImg(proj) {
-    if (proj.image) return `background-image:url('${proj.image}'); background-size:cover; background-position:center;`;
+    if (proj.image) return `background-size:cover; background-position:center;`;
     const hex = proj.accent;
     return `background: linear-gradient(135deg, ${hex}55 0%, ${hex}18 100%);`;
+}
+
+function _loadCardImages() {
+    if (activeId !== 'ov-computer') return;
+    document.querySelectorAll('.bc-proj-card-img[data-bg]').forEach(el => {
+        el.style.backgroundImage = `url('${el.dataset.bg}')`;
+        el.removeAttribute('data-bg');
+    });
 }
 
 function _renderBrowserWorkGrid() {
@@ -707,7 +724,7 @@ function _renderBrowserWorkGrid() {
         <div class="bc-work-grid">
             ${entries.map(([name, proj]) => `
                 <div class="bc-proj-card" style="--bc-color:${proj.accent}" onclick="openBrowserProject('${name}')">
-                    <div class="bc-proj-card-img" style="${_cardImg(proj)}"></div>
+                    <div class="bc-proj-card-img"${proj.image ? ` data-bg="${proj.image}"` : ''} style="${_cardImg(proj)}"></div>
                     <div class="bc-proj-card-body">
                         <p class="bc-proj-card-type">${proj.tag.split('·')[0].trim()}</p>
                         <h3 class="bc-proj-card-title">${name}</h3>
@@ -720,6 +737,7 @@ function _renderBrowserWorkGrid() {
             `).join('')}
         </div>
     `;
+    _loadCardImages();
 }
 
 // ── Flipbook embed ─────────────────────────────────────────────────────────────

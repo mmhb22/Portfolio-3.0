@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://magdalenahernandez.design/sitemap.xml

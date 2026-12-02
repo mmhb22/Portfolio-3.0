@@ -1,0 +1,3 @@
+# Local-only files: kept in the repo, not deployed
+_design.md
+sync-photos.sh
