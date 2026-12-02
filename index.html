@@ -22,7 +22,9 @@
     <meta name="twitter:description" content="Multidisciplinary designer with over a decade of experience in Design.">
     <meta name="twitter:image"       content="https://magdalenahernandez.design/images/Designers_Workspace-5.png">
     <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
-    <link rel="preload" as="fetch" href="images/Designersintro-4.json">
+    <!-- First hero frame — the page's LCP, so fetch it before anything else -->
+    <link rel="preload" as="image" type="image/webp" href="images/hero/coffee-bg.webp" fetchpriority="high">
+    <link rel="preload" as="image" type="image/webp" href="images/hero/coffee-mug.webp" fetchpriority="high">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,12 +35,11 @@
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"></noscript>
 
     <!-- Styles -->
-    <link rel="stylesheet" href="styles.css?v=8">
+    <link rel="stylesheet" href="styles.css?v=9">
 
     <!-- Libraries (self-hosted — avoids CDN blocking by Brave/ad blockers) -->
     <script src="gsap.min.js?v=1" defer></script>
     <script src="ScrollTrigger.min.js?v=1" defer></script>
-    <script src="lottie_light.min.js?v=1" defer></script>
     <script src="marked.min.js?v=1" defer></script>
     <script type="application/ld+json">
     {
@@ -75,13 +76,42 @@
 <!-- Scroll progress bar -->
 <div id="scroll-bar" aria-hidden="true"></div>
 
-<!-- Hero: Lottie intro fades out on scroll, SVG workspace fades in -->
+<!-- Hero: scroll-scrubbed intro (coffee → desk zoom-out) fades into the SVG workspace -->
 <main id="hero">
 
     <div id="svg-container"></div>
     <p class="workspace-hint">Click the objects to explore</p>
 
-    <div id="lottie-hero"></div>
+    <!-- Intro scene on a 5712×3213 canvas. Layer transforms are driven by
+         _heroRender() in script.js (keyframes ported from the original After Effects export). -->
+    <div id="hero-scene">
+        <svg id="hero-svg" viewBox="0 0 5712 3213" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+                <clipPath id="hero-clip"><rect width="5712" height="3213"/></clipPath>
+            </defs>
+            <g clip-path="url(#hero-clip)">
+                <!-- Desk scene: zooms out to the full workspace (frames 142+) -->
+                <g id="hero-desk" style="display:none">
+                    <image id="hero-desk-img" width="5712" height="3213" preserveAspectRatio="xMidYMid slice"
+                           data-href="images/hero/desk-scene.webp"/>
+                </g>
+                <!-- Coffee top view: mug drops into place (frames 0–142) -->
+                <g id="hero-coffee">
+                    <image width="5713" height="3214" preserveAspectRatio="xMidYMid slice"
+                           transform="translate(2856 1606.318) scale(1.27199 1.55535) translate(-2856.5 -1607)"
+                           href="images/hero/coffee-bg.webp"/>
+                    <image id="hero-mug-img" width="2557" height="2114" preserveAspectRatio="xMidYMid slice"
+                           transform="translate(2720.539 -228.522) scale(4.23) translate(-1086.725 -1057)"
+                           href="images/hero/coffee-mug.webp"/>
+                </g>
+            </g>
+        </svg>
+        <!-- Mobile: letterbox (meet) so the 16:9 scene fits a portrait screen -->
+        <script>
+            if (matchMedia('(max-width: 767px)').matches)
+                document.getElementById('hero-svg').setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        </script>
+    </div>
 
     <div class="hero-foot">
         <div class="scroll-cue">
@@ -395,7 +425,7 @@
 </div>
 
 <!-- Script (deferred — runs after DOM and all deferred libraries above) -->
-<script src="script.js?v=12" defer></script>
+<script src="script.js?v=13" defer></script>
 
 </body>
 </html>

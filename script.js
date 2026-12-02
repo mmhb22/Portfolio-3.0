@@ -1,14 +1,14 @@
 gsap.registerPlugin(ScrollTrigger);
 
-// Prevent browser from auto-scrolling to the saved position before our scroll-scrubbed
-// Lottie is ready — we restore it manually once everything is initialised.
+// Prevent browser from auto-scrolling to the saved position before the scroll-scrubbed
+// intro is ready — we restore it manually once everything is initialised.
 history.scrollRestoration = 'manual';
 window.addEventListener('beforeunload', () => {
     sessionStorage.setItem('scrollY', window.scrollY);
 });
 
 // ── Page veil ─────────────────────────────────────────────────────────────────
-// Counts down from 2 (Lottie DOMLoaded + content.md fetch). Lifts when both are
+// Counts down from 2 (intro first frame + content.md fetch). Lifts when both are
 // done so the user never sees scroll jumps or half-rendered overlays.
 let _veilCount = 2;
 function _veilDone() {
@@ -34,7 +34,7 @@ document.addEventListener('mousemove', e => {
 }, { passive: true });
 
 // ── Layer refs ────────────────────────────────────────────────────────────────
-const lottieEl  = document.getElementById('lottie-hero');
+const sceneEl   = document.getElementById('hero-scene');
 const svgCont   = document.getElementById('svg-container');
 const wHint     = document.querySelector('.workspace-hint');
 const heroFoot  = document.querySelector('.hero-foot');
@@ -44,29 +44,100 @@ const scrollBar = document.getElementById('scroll-bar');
 const isMobile = window.matchMedia('(max-width: 767px)').matches;
 const sceneAR  = isMobile ? 'xMidYMid meet' : 'xMidYMid slice';
 
-// ── Lottie scroll scrub ───────────────────────────────────────────────────────
-// Designersintro-4.json: 482 frames, 29 fps
+// ── Intro scene scroll scrub ──────────────────────────────────────────────────
+// Ported from the After Effects / Lottie export (Designersintro-4.json): a
+// 5712×3213 canvas at 29 fps with three image layers. Scroll progress 0→1 maps
+// to frames 0→482; the motion ends at frame ~345 and holds the final frame.
 const TOTAL_FRAMES = 482;
 
-const anim = lottie.loadAnimation({
-    container: lottieEl,
-    renderer: 'svg',
-    loop: false,
-    autoplay: false,
-    path: 'images/Designersintro-4.json',
-    rendererSettings: { preserveAspectRatio: sceneAR }
-});
+// Cubic-bezier easing — same curve maths as CSS and After Effects.
+function _bezier(x1, y1, x2, y2) {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const curveX = t => ((ax * t + bx) * t + cx) * t;
+    const curveY = t => ((ay * t + by) * t + cy) * t;
+    const slopeX = t => (3 * ax * t + 2 * bx) * t + cx;
+    return x => {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        let t = x; // Newton–Raphson, then bisection as a fallback
+        for (let i = 0; i < 8; i++) {
+            const err = curveX(t) - x;
+            if (Math.abs(err) < 1e-6) return curveY(t);
+            const d = slopeX(t);
+            if (Math.abs(d) < 1e-6) break;
+            t -= err / d;
+        }
+        let lo = 0, hi = 1;
+        t = x;
+        while (hi - lo > 1e-6) {
+            if (curveX(t) < x) lo = t; else hi = t;
+            t = (lo + hi) / 2;
+        }
+        return curveY(t);
+    };
+}
 
-anim.addEventListener('data_failed', () => {
-    console.error('Lottie failed to load Designersintro-4.json');
-});
+// Keyframe track: [[frame, value, easeToNext], ...]. Holds the first/last
+// value outside the keyframe range, like After Effects.
+function _track(keys) {
+    return f => {
+        if (f <= keys[0][0]) return keys[0][1];
+        for (let i = 0; i < keys.length - 1; i++) {
+            const [f0, v0, ease] = keys[i];
+            const [f1, v1] = keys[i + 1];
+            if (f < f1) return v0 + (v1 - v0) * ease((f - f0) / (f1 - f0));
+        }
+        return keys[keys.length - 1][1];
+    };
+}
 
-anim.addEventListener('DOMLoaded', () => {
-    // Lottie may reset preserveAspectRatio after initial render — override here.
-    const lottieSvg = lottieEl.querySelector('svg');
-    if (lottieSvg) lottieSvg.setAttribute('preserveAspectRatio', sceneAR);
+const LINEAR    = t => t;
+const EASY_EASE = _bezier(0.333, 0, 0.667, 1); // After Effects "Easy Ease"
 
-    anim.goToAndStop(0, true);
+// Coffee mug: holds, then drops and shrinks (local time = frame + 1)
+const mugY      = _track([[29, -228.522, LINEAR],   [57.999, 1626.478]]);
+const mugScale  = _track([[29, 4.23, LINEAR],        [57.999, 0.93]]);
+// Desk scene: zooms out from 667% to fill the canvas (local time = frame − 142)
+const deskX     = _track([[97.999, 5214, EASY_EASE], [202.998, 2856]]);
+const deskY     = _track([[97.999, -2826, EASY_EASE],[202.998, 1606]]);
+const deskScale = _track([[97.999, 6.67, EASY_EASE], [202.998, 1]]);
+
+const heroCoffee = document.getElementById('hero-coffee');
+const heroDesk   = document.getElementById('hero-desk');
+const mugImg     = document.getElementById('hero-mug-img');
+const deskImg    = document.getElementById('hero-desk-img');
+
+let _lastHeroFrame = null;
+function _heroRender(frame) {
+    if (frame === _lastHeroFrame) return;
+    _lastHeroFrame = frame;
+
+    const showCoffee = frame < 143;   // coffee layer: frames −1 … 142
+    const showDesk   = frame >= 142;  // desk layer:   frames 142 … end
+    heroCoffee.style.display = showCoffee ? '' : 'none';
+    heroDesk.style.display   = showDesk   ? '' : 'none';
+
+    if (showCoffee) {
+        const t = frame + 1;
+        mugImg.setAttribute('transform',
+            `translate(2720.539 ${mugY(t)}) scale(${mugScale(t)}) translate(-1086.725 -1057)`);
+    }
+    if (showDesk) {
+        const t = frame - 142;
+        deskImg.setAttribute('transform',
+            `translate(${deskX(t)} ${deskY(t)}) scale(${deskScale(t)}) translate(-2856 -1606.5)`);
+    }
+}
+
+// Start once the first frame's images are decoded (they're preloaded in <head>)
+const _decoded = src => { const img = new Image(); img.src = src; return img.decode().catch(() => {}); };
+
+Promise.all(['images/hero/coffee-bg.webp', 'images/hero/coffee-mug.webp'].map(_decoded)).then(() => {
+    _heroRender(0);
+
+    // The desk scene isn't visible until ~30% scroll — fetch it after the first frame
+    deskImg.setAttribute('href', deskImg.dataset.href);
 
     let _heroFootKilled = false;
 
@@ -77,7 +148,7 @@ anim.addEventListener('DOMLoaded', () => {
         pin: true,
         scrub: 0.5,
         onUpdate: self => {
-            anim.goToAndStop(Math.round(self.progress * TOTAL_FRAMES), true);
+            _heroRender(Math.round(self.progress * TOTAL_FRAMES));
 
             // Kill entrance tween once on first scroll tick — guards against it
             // overriding the direct opacity assignment below.
@@ -95,14 +166,14 @@ anim.addEventListener('DOMLoaded', () => {
                 svgCont.style.opacity       = t;
                 svgCont.style.pointerEvents = t > 0.5 ? 'all' : 'none';
 
-                lottieEl.style.opacity       = 1 - Math.max(0, (t - 0.3) / 0.7);
-                lottieEl.style.pointerEvents = t > 0.5 ? 'none' : 'auto';
+                sceneEl.style.opacity       = 1 - Math.max(0, (t - 0.3) / 0.7);
+                sceneEl.style.pointerEvents = t > 0.5 ? 'none' : 'auto';
 
                 wHint.style.opacity = Math.max(0, (t - 0.7) / 0.3) * 0.45;
 
             } else {
-                lottieEl.style.opacity       = 1;
-                lottieEl.style.pointerEvents = 'auto';
+                sceneEl.style.opacity       = 1;
+                sceneEl.style.pointerEvents = 'auto';
                 svgCont.style.visibility    = 'hidden';
                 svgCont.style.opacity        = 0;
                 svgCont.style.pointerEvents  = 'none';
@@ -120,7 +191,7 @@ anim.addEventListener('DOMLoaded', () => {
         }
     });
 
-    // Restore scroll position after ScrollTrigger is ready so the Lottie scrub
+    // Restore scroll position after ScrollTrigger is ready so the intro scrub
     // and pinned hero reflect the correct frame instead of jumping back to 0.
     const savedY = +sessionStorage.getItem('scrollY') || 0;
     if (savedY > 0) {
